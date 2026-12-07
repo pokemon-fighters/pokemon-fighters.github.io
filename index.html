@@ -598,6 +598,42 @@
           </div>
         </div>
       </div>
+
+      <!-- DOWNLOAD APP MODAL — pick Windows or Linux -->
+
+      <div id="download-modal" class="pokedex-modal hidden">
+        <div class="pokedex-card download-card">
+          <button id="download-close" class="pokedex-close" type="button">✕</button>
+
+          <div class="pokedex-top">
+            <strong>DOWNLOAD THE APP</strong>
+          </div>
+
+          <p class="download-sub">Choose your computer's system:</p>
+
+          <div class="download-options">
+            <button type="button" class="download-option" id="download-windows" data-os="windows">
+              <span class="download-os-icon" aria-hidden="true">🪟</span>
+              <span class="download-os-text">
+                <b>Windows</b>
+                <small>.exe installer · Windows 10 / 11</small>
+              </span>
+              <span class="download-badge hidden">Recommended</span>
+            </button>
+
+            <button type="button" class="download-option" id="download-linux" data-os="linux">
+              <span class="download-os-icon" aria-hidden="true">🐧</span>
+              <span class="download-os-text">
+                <b>Linux</b>
+                <small>.deb package · Ubuntu, Debian, Mint (64-bit)</small>
+              </span>
+              <span class="download-badge hidden">Recommended</span>
+            </button>
+          </div>
+
+          <p class="download-help" id="download-help"></p>
+        </div>
+      </div>
     </main>
 
     <!-- ADVENTURE MODE (built by adventure.js) -->

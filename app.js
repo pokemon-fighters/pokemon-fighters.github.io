@@ -800,44 +800,111 @@ function wireHoldButton(id, key, code) {
   el.addEventListener("pointerleave", up);
 }
 
-/* DOWNLOAD BUTTON — downloads the real desktop app (.exe installer).
+/* DOWNLOAD BUTTON — opens a small chooser so the visitor can pick the
+   real desktop app for Windows (.exe installer) or Linux (.deb).
    Deliberately does NOT use `beforeinstallprompt` / the browser's own
    "install as web app" prompt — that installs a stripped-down browser
    window, not the actual Pokémon Fighter app, which is not what this
-   button is for. */
+   button is for.
 
-// URL of the built Windows installer (electron-builder / NSIS .exe).
-// The Windows installer lives in a GitHub Release of the
-// pokemon-fighters website repo. "releases/latest/download/<file>"
-// always serves the newest release's file, so publishing a new
-// version never needs a website change — just attach an installer
-// named EXACTLY "Pokemon-Fighter-Setup.exe" (no version number in the
-// file name) to each new release.
-const WINDOWS_INSTALLER_URL =
-  "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/latest/download/Pokemon-Fighter-Setup.exe";
-const WINDOWS_INSTALLER_FILENAME = "Pokemon-Fighter-Setup.exe";
+   Both installers live in a GitHub Release of the pokemon-fighters
+   website repo. "releases/latest/download/<file>" always serves the
+   newest release's file, so publishing a new version never needs a
+   website change — just attach installers named EXACTLY as below
+   (no version number in the file names) to each new release:
+     - Pokemon-Fighter-Setup.exe   (Windows)
+     - Pokemon-Fighter.deb         (Linux, 64-bit / amd64)  */
 
-function isWindows() {
+const RELEASE_BASE =
+  "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/latest/download/";
+
+const DOWNLOADS = {
+  windows: {
+    url: RELEASE_BASE + "Pokemon-Fighter-Setup.exe",
+    filename: "Pokemon-Fighter-Setup.exe",
+    toastMessage:
+      "Once it finishes, open the .exe and follow the setup wizard to install Pokémon Fighter.",
+    help:
+      "Windows: open the downloaded .exe and follow the setup wizard.",
+  },
+  linux: {
+    url: RELEASE_BASE + "Pokemon-Fighter.deb",
+    filename: "Pokemon-Fighter.deb",
+    toastMessage:
+      "Once it finishes, double-click the .deb to install it (or run: sudo apt install ./Pokemon-Fighter.deb). Then open Pokemon Fighter from your apps menu.",
+    help:
+      "Linux: double-click the .deb to install it, or run  sudo apt install ./Pokemon-Fighter.deb  in a terminal. If the game won't start, launch it with  pokemon-fighter --no-sandbox.",
+  },
+};
+
+function detectDesktopOS() {
   const uaPlatform =
     navigator.userAgentData?.platform || navigator.platform || "";
-  return /Win/i.test(uaPlatform) || /Windows/i.test(navigator.userAgent);
+  const ua = navigator.userAgent || "";
+
+  // Android reports "Linux" too, but there is no Android build.
+  if (/Android/i.test(ua)) return null;
+  if (/Win/i.test(uaPlatform) || /Windows/i.test(ua)) return "windows";
+  if (/Linux|X11/i.test(uaPlatform) || /Linux|X11/i.test(ua)) return "linux";
+
+  return null;
 }
 
-function downloadWindowsInstaller() {
+function startDownload(os) {
+  const d = DOWNLOADS[os];
+
+  if (!d) return;
+
   const link = document.createElement("a");
-  link.href = WINDOWS_INSTALLER_URL;
-  link.download = WINDOWS_INSTALLER_FILENAME;
+  link.href = d.url;
+  link.download = d.filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 
+  closeDownloadModal();
+
   showToast({
     icon: "⬇",
     title: "Downloading installer",
-    message:
-      "Once it finishes, open the .exe and follow the setup wizard to install Pokémon Fighter.",
-    duration: 6000,
+    message: d.toastMessage,
+    duration: 8000,
   });
+}
+
+function openDownloadModal() {
+  const modal = document.getElementById("download-modal");
+
+  if (!modal) return;
+
+  const detected = detectDesktopOS();
+
+  // Mark the visitor's own system as recommended and list it first.
+  const options = document.querySelector(".download-options");
+
+  ["windows", "linux"].forEach((os) => {
+    const btn = document.getElementById("download-" + os);
+    const badge = btn.querySelector(".download-badge");
+    const isMine = os === detected;
+
+    badge.classList.toggle("hidden", !isMine);
+    btn.classList.toggle("recommended", isMine);
+
+    if (isMine) options.prepend(btn);
+  });
+
+  const help = document.getElementById("download-help");
+  help.textContent = detected
+    ? DOWNLOADS[detected].help
+    : "Pick the system your computer runs. Mac isn't supported yet.";
+
+  modal.classList.remove("hidden");
+}
+
+function closeDownloadModal() {
+  const modal = document.getElementById("download-modal");
+
+  if (modal) modal.classList.add("hidden");
 }
 
 function initInstallPrompt() {
@@ -845,29 +912,23 @@ function initInstallPrompt() {
 
   if (!installBtn) return;
 
-  // This button always downloads the real desktop app (.exe) — it no
-  // longer falls back to the browser's own "install as web app"
-  // prompt, which is a different thing (a stripped-down browser
-  // window) from actually installing your app.
-  installBtn.onclick = () => {
-    if (isWindows()) {
-      downloadWindowsInstaller();
-      return;
-    }
+  installBtn.onclick = openDownloadModal;
 
-    // No Windows build detected for this visitor's OS yet — download
-    // the Windows installer anyway (it's the only build that exists),
-    // but be upfront that it's Windows-only for now.
-    showToast({
-      icon: "⬇",
-      title: "Windows app only (for now)",
-      message:
-        "Pokémon Fighter's downloadable app is currently built for Windows. Downloading the .exe now — Mac/Linux support is coming later.",
-      duration: 6000,
-    });
+  document.getElementById("download-windows").onclick = () =>
+    startDownload("windows");
 
-    downloadWindowsInstaller();
+  document.getElementById("download-linux").onclick = () =>
+    startDownload("linux");
+
+  document.getElementById("download-close").onclick = closeDownloadModal;
+
+  document.getElementById("download-modal").onclick = (e) => {
+    if (e.target.id === "download-modal") closeDownloadModal();
   };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDownloadModal();
+  });
 }
 
 function initTouchControls() {

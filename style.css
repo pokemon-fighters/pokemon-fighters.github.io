@@ -5223,3 +5223,139 @@ html.pf-authed #auth-gate {
 .adv-row.foe .adv-hp i{background:#ff5a63}
 #adv-log{min-height:2.6em;margin:8px 0;color:#9aa8c9}
 .adv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+
+/* ============================================================
+   DOWNLOAD APP MODAL (Windows / Linux chooser)
+============================================================ */
+
+.download-card {
+  width: min(420px, 100%);
+
+  text-align: left;
+}
+
+.download-sub {
+  margin-top: 14px;
+
+  font-size: 12px;
+
+  color: #b7c8da;
+}
+
+.download-options {
+  margin-top: 14px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 10px;
+}
+
+.download-option {
+  position: relative;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 14px;
+
+  width: 100%;
+
+  padding: 14px 16px;
+
+  cursor: pointer;
+
+  text-align: left;
+
+  font: inherit;
+
+  color: #e6f0fa;
+
+  background: linear-gradient(180deg, #14304a, #0d2034);
+
+  border: 1px solid #2f4d6b;
+
+  border-radius: 14px;
+
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+
+.download-option:hover {
+  border-color: #4fdb8f;
+
+  box-shadow: 0 0 0 3px rgba(79, 219, 143, 0.15);
+}
+
+.download-option:active {
+  transform: scale(0.98);
+}
+
+.download-option.recommended {
+  border-color: #2f6b4a;
+}
+
+.download-os-icon {
+  font-size: 30px;
+
+  line-height: 1;
+
+  flex: none;
+}
+
+.download-os-text {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 3px;
+
+  min-width: 0;
+}
+
+.download-os-text b {
+  font-size: 15px;
+}
+
+.download-os-text small {
+  font-size: 11px;
+
+  color: #8fa7bf;
+}
+
+.download-badge {
+  margin-left: auto;
+
+  flex: none;
+
+  padding: 3px 8px;
+
+  font-size: 10px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.4px;
+
+  color: #7fe0a7;
+
+  background: rgba(79, 219, 143, 0.12);
+
+  border: 1px solid #2f6b4a;
+
+  border-radius: 999px;
+}
+
+.download-help {
+  margin-top: 14px;
+
+  font-size: 11px;
+
+  line-height: 1.55;
+
+  color: #8fa7bf;
+}

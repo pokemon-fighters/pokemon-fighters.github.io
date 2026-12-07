@@ -1,0 +1,377 @@
+--- a/index.html
++++ b/index.html
+@@ -598,6 +598,42 @@
+           </div>
+         </div>
+       </div>
++
++      <!-- DOWNLOAD APP MODAL — pick Windows or Linux -->
++
++      <div id="download-modal" class="pokedex-modal hidden">
++        <div class="pokedex-card download-card">
++          <button id="download-close" class="pokedex-close" type="button">✕</button>
++
++          <div class="pokedex-top">
++            <strong>DOWNLOAD THE APP</strong>
++          </div>
++
++          <p class="download-sub">Choose your computer's system:</p>
++
++          <div class="download-options">
++            <button type="button" class="download-option" id="download-windows" data-os="windows">
++              <span class="download-os-icon" aria-hidden="true">🪟</span>
++              <span class="download-os-text">
++                <b>Windows</b>
++                <small>.exe installer · Windows 10 / 11</small>
++              </span>
++              <span class="download-badge hidden">Recommended</span>
++            </button>
++
++            <button type="button" class="download-option" id="download-linux" data-os="linux">
++              <span class="download-os-icon" aria-hidden="true">🐧</span>
++              <span class="download-os-text">
++                <b>Linux</b>
++                <small>.deb package · Ubuntu, Debian, Mint (64-bit)</small>
++              </span>
++              <span class="download-badge hidden">Recommended</span>
++            </button>
++          </div>
++
++          <p class="download-help" id="download-help"></p>
++        </div>
++      </div>
+     </main>
+ 
+     <!-- ADVENTURE MODE (built by adventure.js) -->
+--- a/app.js
++++ b/app.js
+@@ -800,44 +800,111 @@
+   el.addEventListener("pointerleave", up);
+ }
+ 
+-/* DOWNLOAD BUTTON — downloads the real desktop app (.exe installer).
++/* DOWNLOAD BUTTON — opens a small chooser so the visitor can pick the
++   real desktop app for Windows (.exe installer) or Linux (.deb).
+    Deliberately does NOT use `beforeinstallprompt` / the browser's own
+    "install as web app" prompt — that installs a stripped-down browser
+    window, not the actual Pokémon Fighter app, which is not what this
+-   button is for. */
++   button is for.
+ 
+-// URL of the built Windows installer (electron-builder / NSIS .exe).
+-// The Windows installer lives in a GitHub Release of the
+-// pokemon-fighters website repo. "releases/latest/download/<file>"
+-// always serves the newest release's file, so publishing a new
+-// version never needs a website change — just attach an installer
+-// named EXACTLY "Pokemon-Fighter-Setup.exe" (no version number in the
+-// file name) to each new release.
+-const WINDOWS_INSTALLER_URL =
+-  "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/latest/download/Pokemon-Fighter-Setup.exe";
+-const WINDOWS_INSTALLER_FILENAME = "Pokemon-Fighter-Setup.exe";
++   Both installers live in a GitHub Release of the pokemon-fighters
++   website repo. "releases/latest/download/<file>" always serves the
++   newest release's file, so publishing a new version never needs a
++   website change — just attach installers named EXACTLY as below
++   (no version number in the file names) to each new release:
++     - Pokemon-Fighter-Setup.exe   (Windows)
++     - Pokemon-Fighter.deb         (Linux, 64-bit / amd64)  */
++
++const RELEASE_BASE =
++  "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/latest/download/";
++
++const DOWNLOADS = {
++  windows: {
++    url: RELEASE_BASE + "Pokemon-Fighter-Setup.exe",
++    filename: "Pokemon-Fighter-Setup.exe",
++    toastMessage:
++      "Once it finishes, open the .exe and follow the setup wizard to install Pokémon Fighter.",
++    help:
++      "Windows: open the downloaded .exe and follow the setup wizard.",
++  },
++  linux: {
++    url: RELEASE_BASE + "Pokemon-Fighter.deb",
++    filename: "Pokemon-Fighter.deb",
++    toastMessage:
++      "Once it finishes, double-click the .deb to install it (or run: sudo apt install ./Pokemon-Fighter.deb). Then open Pokemon Fighter from your apps menu.",
++    help:
++      "Linux: double-click the .deb to install it, or run  sudo apt install ./Pokemon-Fighter.deb  in a terminal. If the game won't start, launch it with  pokemon-fighter --no-sandbox.",
++  },
++};
+ 
+-function isWindows() {
++function detectDesktopOS() {
+   const uaPlatform =
+     navigator.userAgentData?.platform || navigator.platform || "";
+-  return /Win/i.test(uaPlatform) || /Windows/i.test(navigator.userAgent);
++  const ua = navigator.userAgent || "";
++
++  // Android reports "Linux" too, but there is no Android build.
++  if (/Android/i.test(ua)) return null;
++  if (/Win/i.test(uaPlatform) || /Windows/i.test(ua)) return "windows";
++  if (/Linux|X11/i.test(uaPlatform) || /Linux|X11/i.test(ua)) return "linux";
++
++  return null;
+ }
+ 
+-function downloadWindowsInstaller() {
++function startDownload(os) {
++  const d = DOWNLOADS[os];
++
++  if (!d) return;
++
+   const link = document.createElement("a");
+-  link.href = WINDOWS_INSTALLER_URL;
+-  link.download = WINDOWS_INSTALLER_FILENAME;
++  link.href = d.url;
++  link.download = d.filename;
+   document.body.appendChild(link);
+   link.click();
+   document.body.removeChild(link);
+ 
++  closeDownloadModal();
++
+   showToast({
+     icon: "⬇",
+     title: "Downloading installer",
+-    message:
+-      "Once it finishes, open the .exe and follow the setup wizard to install Pokémon Fighter.",
+-    duration: 6000,
++    message: d.toastMessage,
++    duration: 8000,
++  });
++}
++
++function openDownloadModal() {
++  const modal = document.getElementById("download-modal");
++
++  if (!modal) return;
++
++  const detected = detectDesktopOS();
++
++  // Mark the visitor's own system as recommended and list it first.
++  const options = document.querySelector(".download-options");
++
++  ["windows", "linux"].forEach((os) => {
++    const btn = document.getElementById("download-" + os);
++    const badge = btn.querySelector(".download-badge");
++    const isMine = os === detected;
++
++    badge.classList.toggle("hidden", !isMine);
++    btn.classList.toggle("recommended", isMine);
++
++    if (isMine) options.prepend(btn);
+   });
++
++  const help = document.getElementById("download-help");
++  help.textContent = detected
++    ? DOWNLOADS[detected].help
++    : "Pick the system your computer runs. Mac isn't supported yet.";
++
++  modal.classList.remove("hidden");
++}
++
++function closeDownloadModal() {
++  const modal = document.getElementById("download-modal");
++
++  if (modal) modal.classList.add("hidden");
+ }
+ 
+ function initInstallPrompt() {
+@@ -845,29 +912,23 @@
+ 
+   if (!installBtn) return;
+ 
+-  // This button always downloads the real desktop app (.exe) — it no
+-  // longer falls back to the browser's own "install as web app"
+-  // prompt, which is a different thing (a stripped-down browser
+-  // window) from actually installing your app.
+-  installBtn.onclick = () => {
+-    if (isWindows()) {
+-      downloadWindowsInstaller();
+-      return;
+-    }
+-
+-    // No Windows build detected for this visitor's OS yet — download
+-    // the Windows installer anyway (it's the only build that exists),
+-    // but be upfront that it's Windows-only for now.
+-    showToast({
+-      icon: "⬇",
+-      title: "Windows app only (for now)",
+-      message:
+-        "Pokémon Fighter's downloadable app is currently built for Windows. Downloading the .exe now — Mac/Linux support is coming later.",
+-      duration: 6000,
+-    });
++  installBtn.onclick = openDownloadModal;
++
++  document.getElementById("download-windows").onclick = () =>
++    startDownload("windows");
++
++  document.getElementById("download-linux").onclick = () =>
++    startDownload("linux");
+ 
+-    downloadWindowsInstaller();
++  document.getElementById("download-close").onclick = closeDownloadModal;
++
++  document.getElementById("download-modal").onclick = (e) => {
++    if (e.target.id === "download-modal") closeDownloadModal();
+   };
++
++  document.addEventListener("keydown", (e) => {
++    if (e.key === "Escape") closeDownloadModal();
++  });
+ }
+ 
+ function initTouchControls() {
+--- a/style.css
++++ b/style.css
+@@ -5223,3 +5223,139 @@
+ .adv-row.foe .adv-hp i{background:#ff5a63}
+ #adv-log{min-height:2.6em;margin:8px 0;color:#9aa8c9}
+ .adv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
++
++
++/* ============================================================
++   DOWNLOAD APP MODAL (Windows / Linux chooser)
++============================================================ */
++
++.download-card {
++  width: min(420px, 100%);
++
++  text-align: left;
++}
++
++.download-sub {
++  margin-top: 14px;
++
++  font-size: 12px;
++
++  color: #b7c8da;
++}
++
++.download-options {
++  margin-top: 14px;
++
++  display: flex;
++
++  flex-direction: column;
++
++  gap: 10px;
++}
++
++.download-option {
++  position: relative;
++
++  display: flex;
++
++  align-items: center;
++
++  gap: 14px;
++
++  width: 100%;
++
++  padding: 14px 16px;
++
++  cursor: pointer;
++
++  text-align: left;
++
++  font: inherit;
++
++  color: #e6f0fa;
++
++  background: linear-gradient(180deg, #14304a, #0d2034);
++
++  border: 1px solid #2f4d6b;
++
++  border-radius: 14px;
++
++  transition:
++    border-color 0.15s,
++    box-shadow 0.15s,
++    transform 0.1s;
++}
++
++.download-option:hover {
++  border-color: #4fdb8f;
++
++  box-shadow: 0 0 0 3px rgba(79, 219, 143, 0.15);
++}
++
++.download-option:active {
++  transform: scale(0.98);
++}
++
++.download-option.recommended {
++  border-color: #2f6b4a;
++}
++
++.download-os-icon {
++  font-size: 30px;
++
++  line-height: 1;
++
++  flex: none;
++}
++
++.download-os-text {
++  display: flex;
++
++  flex-direction: column;
++
++  gap: 3px;
++
++  min-width: 0;
++}
++
++.download-os-text b {
++  font-size: 15px;
++}
++
++.download-os-text small {
++  font-size: 11px;
++
++  color: #8fa7bf;
++}
++
++.download-badge {
++  margin-left: auto;
++
++  flex: none;
++
++  padding: 3px 8px;
++
++  font-size: 10px;
++
++  font-weight: 700;
++
++  letter-spacing: 0.4px;
++
++  color: #7fe0a7;
++
++  background: rgba(79, 219, 143, 0.12);
++
++  border: 1px solid #2f6b4a;
++
++  border-radius: 999px;
++}
++
++.download-help {
++  margin-top: 14px;
++
++  font-size: 11px;
++
++  line-height: 1.55;
++
++  color: #8fa7bf;
++}
+--- a/sw.js
++++ b/sw.js
+@@ -13,7 +13,7 @@
+ ============================================================
+ */
+ 
+-const CACHE_VERSION = "v65";
++const CACHE_VERSION = "v66";
+ const SHELL_CACHE = `fighter-shell-${CACHE_VERSION}`;
+ const RUNTIME_CACHE = `fighter-runtime-${CACHE_VERSION}`;
+ 
