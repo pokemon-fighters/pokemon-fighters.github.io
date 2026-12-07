@@ -3315,8 +3315,6 @@ function draw() {
 
   ctx.clearRect(0, 0, GAME.width, GAME.height);
 
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
 
   ctx.save();
 
@@ -3334,7 +3332,7 @@ function draw() {
 
   drawFighters();
 
-  if (PERF.level < 2) drawAtmosphere();
+  if (PERF.level < 1) drawAtmosphere();
 
   drawProjectiles();
 
@@ -3768,6 +3766,7 @@ function drawReflection(fighter, pokemon, image) {
   ctx.restore();
 
   if (!image || !image.complete || image.naturalWidth <= 0) return;
+  if (PERF.level >= 1) return;
   /* grass / sand do not mirror; only the glossy stadium floor does */
   if (window.Arena3D && Arena3D.active && Arena3D.theme !== "stadium") return;
   const size = 245 * sizeScale;
@@ -3795,7 +3794,7 @@ function drawAtmosphere() {
   hg.addColorStop(1, "rgba(100,226,255,0)");
   ctx.fillStyle = hg;
   ctx.fillRect(0, GAME.ground - 90, GAME.width, 150);
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 14; i++) {
     const x = ((i * 211 + t * (8 + (i % 7) * 3)) % (GAME.width + 40)) - 20;
     const y = GAME.ground - 20 - ((i * 97) % 380) + Math.sin(t * 0.8 + i) * 14;
     const a = 0.25 + 0.25 * Math.sin(t * 1.7 + i * 3.1);
@@ -3814,7 +3813,12 @@ function drawAtmosphere() {
 let bloomCanvas = null;
 let bloomCtx = null;
 let bloomFrame = 0;
+const BLOOM_ENABLED = false;
+
 function drawBloom() {
+  if (!BLOOM_ENABLED) {
+    return;
+  }
   if (!bloomCanvas) {
     bloomCanvas = document.createElement("canvas");
     bloomCanvas.width = 160;
@@ -4427,10 +4431,12 @@ function drawParticles() {
     const k = clamp(p.life / p.maxLife, 0, 1);
     const r = Math.max(0.6, p.size * (0.4 + 0.6 * k));
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = k * 0.28;
-    ctx.beginPath();
-    ctx.arc(p.x + p.size / 2, p.y + p.size / 2, r * 2.6, 0, 6.2832);
-    ctx.fill();
+    if (particles.length < 50) {
+      ctx.globalAlpha = k * 0.28;
+      ctx.beginPath();
+      ctx.arc(p.x + p.size / 2, p.y + p.size / 2, r * 2.6, 0, 6.2832);
+      ctx.fill();
+    }
     ctx.globalAlpha = k;
     ctx.beginPath();
     ctx.arc(p.x + p.size / 2, p.y + p.size / 2, r, 0, 6.2832);
@@ -6181,6 +6187,7 @@ window.PokemonOnlineBattle = {
   const themes = {};
   let mkTex = (w, h, fn) => { const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h); return new T.CanvasTexture(c); };
   A._setTexFactory = (f) => { mkTex = f; };
+  A._setScale = (v) => { RS = v; A._fixedScale = true; };
   const rng = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
   const lam = (c, o) => new T.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
   const bas = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
@@ -6191,11 +6198,11 @@ window.PokemonOnlineBattle = {
     if (A.ready || A.loading || A.failed) return; A.loading = true;
     const boot = () => { try { A._init(window.THREE, null); } catch (e) { A.failed = true; console.warn("[arena3d] disabled:", e && e.message); } };
     if (window.THREE) return boot();
-    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.onload = boot; s.onerror = () => { A.failed = true; }; document.head.appendChild(s);
+    const s = document.createElement("script"); s.src = location.protocol === "file:" ? "vendor/three.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.onload = boot; s.onerror = () => { A.failed = true; }; document.head.appendChild(s);
   };
 
   A._init = function (THREEref, rendererRef) {
-    T = THREEref; q = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 0.75 : 1; RS = q < 1 ? 0.5 : 0.7;
+    T = THREEref; q = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 0.75 : 1; if (!A._fixedScale) RS = q < 1 ? 0.5 : 0.7;
     R = rendererRef || new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     if (!rendererRef) R.setPixelRatio(1);
     R.setSize(Math.round(W * RS), Math.round(H * RS), false); R.shadowMap.enabled = false;
@@ -6433,13 +6440,13 @@ function perfTick(ms) {
   if (document.hidden || !isFinite(ms) || ms <= 0) return;
   PERF.ema += (Math.min(ms, 100) - PERF.ema) * 0.06;
   PERF.n++;
-  if (PERF.n < 150 || PERF.level >= 2) return;
-  if (PERF.ema > 25) {
+  if (PERF.n < 120 || PERF.level >= 2) return;
+  if (PERF.ema > 22) {
     PERF.slow++;
   } else {
     PERF.slow = Math.max(0, PERF.slow - 2);
   }
-  if (PERF.slow > 100) {
+  if (PERF.slow > 60) {
     PERF.level++;
     PERF.slow = 0;
     PERF.n = 60;
