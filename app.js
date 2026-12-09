@@ -807,20 +807,23 @@ function wireHoldButton(id, key, code) {
    window, not the actual Pokémon Fighter app, which is not what this
    button is for.
 
-   Both installers live in a GitHub Release of the pokemon-fighters
-   website repo. "releases/latest/download/<file>" always serves the
-   newest release's file, so publishing a new version never needs a
-   website change — just attach installers named EXACTLY as below
-   (no version number in the file names) to each new release:
-     - Pokemon-Fighter-Setup.exe   (Windows)
-     - Pokemon-Fighter.deb         (Linux, 64-bit / amd64)  */
+   Each installer is attached to its OWN GitHub Release, and these links
+   point at that exact release tag (not "latest", which would only ever
+   resolve to whichever release is newest):
+     - Windows: release tag  desktop-v2.0.0   -> Pokemon-Fighter-Setup.exe
+     - Linux:   release tag  linux-v-1.0.0    -> Pokemon-Fighter.deb
+   When you publish a new version, change the tag below to the new
+   release's tag (the file names inside the release must stay the same). */
 
-const RELEASE_BASE =
-  "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/latest/download/";
+const RELEASES_URL =
+  "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/download/";
+
+const WINDOWS_RELEASE_TAG = "desktop-v2.0.0";
+const LINUX_RELEASE_TAG = "linux-v-1.0.0";
 
 const DOWNLOADS = {
   windows: {
-    url: RELEASE_BASE + "Pokemon-Fighter-Setup.exe",
+    url: RELEASES_URL + WINDOWS_RELEASE_TAG + "/Pokemon-Fighter-Setup.exe",
     filename: "Pokemon-Fighter-Setup.exe",
     toastMessage:
       "Once it finishes, open the .exe and follow the setup wizard to install Pokémon Fighter.",
@@ -828,7 +831,7 @@ const DOWNLOADS = {
       "Windows: open the downloaded .exe and follow the setup wizard.",
   },
   linux: {
-    url: RELEASE_BASE + "Pokemon-Fighter.deb",
+    url: RELEASES_URL + LINUX_RELEASE_TAG + "/Pokemon-Fighter.deb",
     filename: "Pokemon-Fighter.deb",
     toastMessage:
       "Once it finishes, double-click the .deb to install it (or run: sudo apt install ./Pokemon-Fighter.deb). Then open Pokemon Fighter from your apps menu.",
