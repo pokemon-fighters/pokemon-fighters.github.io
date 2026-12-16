@@ -323,8 +323,49 @@
   /* ---------- saves ---------- */
   let DB = { active: null, saves: [] };
   function loadDB() { try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.saves) DB = r; } catch (e) {} }
-  const saveDB = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} try { window.dispatchEvent(new Event("pf-adv-change")); } catch (e) {} };
+  const saveDB = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} try { window.dispatchEvent(new Event("pf-adv-change")); } catch (e) {} cloudSchedule(); };
   const activeSave = () => DB.saves.find((s) => s.id === DB.active) || DB.saves[0] || null;
+
+  /* ---------- cloud save: stored online in Firestore (players/{uid}.adventure) so progress follows the Google account ---------- */
+  let cloudT = null, cloudBusy = false, cloudPulled = false, cloudWarned = false;
+  const cloudUid = () => { try { return typeof googleProfile !== "undefined" && googleProfile && googleProfile.sub && typeof fbDb !== "undefined" && fbDb && typeof cloudDocFor === "function" ? googleProfile.sub : null; } catch (e) { return null; } };
+  const writeLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+  function cloudSchedule() { if (!cloudUid()) return; clearTimeout(cloudT); cloudT = setTimeout(cloudPush, 4000); }
+  function cloudFlush() { if (!cloudUid()) return; clearTimeout(cloudT); cloudPush(); }
+  function mergeCloud(cloud, uid) {
+    let changed = false;
+    if (DB.owner && DB.owner !== uid) { try { localStorage.setItem(KEY + "_backup_" + DB.owner, JSON.stringify(DB)); } catch (e) {} DB = cloud; DB.owner = uid; return true; }
+    const del = Object.assign({}, cloud.del || {}); Object.keys(DB.del || {}).forEach((k) => { del[k] = Math.max(del[k] || 0, DB.del[k]); });
+    const byId = {}; DB.saves.forEach((x) => { byId[x.id] = x; });
+    (cloud.saves || []).forEach((x) => { const l = byId[x.id]; if (!l) { DB.saves.push(x); changed = true; } else if ((x.played || 0) > (l.played || 0)) { DB.saves[DB.saves.indexOf(l)] = x; changed = true; } });
+    const before = DB.saves.length; DB.saves = DB.saves.filter((x) => !(del[x.id] && del[x.id] >= (x.played || x.created || 0))); if (DB.saves.length !== before) changed = true;
+    DB.del = del; if (!DB.active || !DB.saves.some((x) => x.id === DB.active)) { DB.active = cloud.active && DB.saves.some((x) => x.id === cloud.active) ? cloud.active : DB.saves[0] ? DB.saves[0].id : null; }
+    DB.owner = uid; return changed;
+  }
+  async function cloudPull() {
+    const uid = cloudUid(); if (!uid) return false;
+    try {
+      const snap = await cloudDocFor(uid).get(), d = snap.exists ? snap.data() : null, raw = d && d.adventure && d.adventure.data; cloudPulled = true;
+      if (!raw) {
+        if (DB.owner && DB.owner !== uid) { try { localStorage.setItem(KEY + "_backup_" + DB.owner, JSON.stringify(DB)); } catch (e) {} DB = { active: null, saves: [], owner: uid }; writeLocal(); return true; }
+        cloudSchedule(); return false;
+      }
+      const cloud = JSON.parse(raw); if (!cloud || !Array.isArray(cloud.saves)) return false;
+      const changed = mergeCloud(cloud, uid); writeLocal(); cloudSchedule();
+      if (changed) toast({ icon: "☁️", title: "Adventure progress synced", message: "Your saves from your Google account were loaded." });
+      return changed;
+    } catch (e) { warnCloud(e); return false; }
+  }
+  async function cloudPush() {
+    const uid = cloudUid(); if (!uid || cloudBusy) return; cloudBusy = true;
+    try {
+      if (!cloudPulled) { cloudBusy = false; const ch = await cloudPull(); cloudBusy = true; if (ch && !G && typeof menu === "function") try { menu(); } catch (e) {} }
+      if (DB.owner && DB.owner !== uid) return; if (!DB.owner) { DB.owner = uid; writeLocal(); }
+      const json = JSON.stringify(DB); if (json.length > 900000) { console.warn("[adventure] save is too big for the cloud document"); return; }
+      await cloudDocFor(uid).set({ adventure: { v: 1, savedAt: Date.now(), data: json } }, { merge: true });
+    } catch (e) { warnCloud(e); } finally { cloudBusy = false; }
+  }
+  function warnCloud(e) { console.warn("[adventure] cloud save:", (e && (e.code || e.message)) || e); if (!cloudWarned && e && e.code === "permission-denied") { cloudWarned = true; toast({ icon: "☁️", title: "Cloud save is blocked", message: "Firestore rules don't allow saving adventure progress yet. Your progress is still saved on this device." }); } }
   const newStory = () => ({ squad: [], box: [], bag: { potion: 3 }, badges: [], def: [], flags: {}, q: {}, picked: [], visited: [0], spawn: { x: 140, z: 784, sc: "world" }, pos: { x: 140, z: 784 }, friends: null, wins: 0, dex: { seen: {}, caught: {} } });
 
   /* ---------- three.js helpers ---------- */
@@ -706,7 +747,7 @@
   }
   function loadPost() {
     if (POST || window.__pfPostLoading) return; window.__pfPostLoading = true;
-    const base = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
+    const base = location.protocol === "file:" ? "vendor/examples/js/" : "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
     const load = (f) => new Promise((res, rej) => { const s = document.createElement("script"); s.src = base + f; s.onload = res; s.onerror = () => rej(new Error(f)); document.head.appendChild(s); });
     ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "postprocessing/EffectComposer.js", "postprocessing/ShaderPass.js", "postprocessing/RenderPass.js", "postprocessing/UnrealBloomPass.js"].reduce((p, f) => p.then(() => load(f)), Promise.resolve()).then(initPost).catch((e) => { console.warn("[adventure] post-processing unavailable:", e && e.message); });
   }
@@ -1773,7 +1814,7 @@
       <div class="av-row2"><button class="av-btn ghost" data-a="home">← HOME</button><button class="av-btn" data-a="new">＋ NEW STORY</button></div>`, (m) => {
       m.querySelectorAll("canvas[data-s]").forEach((cv) => { const s = DB.saves.find((q) => q.id === cv.dataset.s); drawAvatar(cv, s.look, 0.4, { base: 0.97 }); });
       m.querySelectorAll("[data-p]").forEach((b) => { b.onclick = () => startStory(DB.saves.find((q) => q.id === b.dataset.p)); });
-      m.querySelectorAll("[data-x]").forEach((b) => { b.onclick = () => { const s = DB.saves.find((q) => q.id === b.dataset.x); modal(`<h2 class="lose">DELETE STORY?</h2><p>${s.name}’s story will be erased forever.</p><div class="av-row2"><button class="av-btn ghost" data-a="no">CANCEL</button><button class="av-btn" data-a="yes">DELETE</button></div>`, (m2) => { m2.querySelector("[data-a=no]").onclick = menu; m2.querySelector("[data-a=yes]").onclick = () => { DB.saves = DB.saves.filter((q) => q.id !== s.id); if (DB.active === s.id) DB.active = DB.saves[0] ? DB.saves[0].id : null; saveDB(); menu(); }; }); }; });
+      m.querySelectorAll("[data-x]").forEach((b) => { b.onclick = () => { const s = DB.saves.find((q) => q.id === b.dataset.x); modal(`<h2 class="lose">DELETE STORY?</h2><p>${s.name}’s story will be erased forever.</p><div class="av-row2"><button class="av-btn ghost" data-a="no">CANCEL</button><button class="av-btn" data-a="yes">DELETE</button></div>`, (m2) => { m2.querySelector("[data-a=no]").onclick = menu; m2.querySelector("[data-a=yes]").onclick = () => { DB.saves = DB.saves.filter((q) => q.id !== s.id); DB.del = DB.del || {}; DB.del[s.id] = Date.now(); if (DB.active === s.id) DB.active = DB.saves[0] ? DB.saves[0].id : null; saveDB(); menu(); }; }); }; });
       m.querySelector("[data-a=new]").onclick = creator; m.querySelector("[data-a=home]").onclick = () => { closeModal(); close(); };
     }, true);
     if (!saves.length) creator();
@@ -1940,7 +1981,7 @@
     { const jz = $("av-joy"), kn = jz.firstChild; const jm = (e) => { const r = jz.getBoundingClientRect(), R2 = r.width / 2; let dx = e.clientX - (r.left + R2), dy = e.clientY - (r.top + R2); const l = Math.hypot(dx, dy) || 1, m = Math.min(1, l / R2); dx = (dx / l) * m; dy = (dy / l) * m; kn.style.transform = "translate(" + dx * R2 * 0.6 + "px," + dy * R2 * 0.6 + "px)"; joy.x = m > 0.2 ? dx : 0; joy.z = m > 0.2 ? dy : 0; }; let on = false; jz.addEventListener("pointerdown", (e) => { e.preventDefault(); on = true; try { jz.setPointerCapture(e.pointerId); } catch (x) {} jm(e); }); jz.addEventListener("pointermove", (e) => { if (on) jm(e); }); const je = () => { on = false; joy.x = 0; joy.z = 0; kn.style.transform = ""; }; ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => jz.addEventListener(ev, je)); }
     document.querySelectorAll("#av-pad button").forEach((b) => { const k = b.dataset.k; b.addEventListener("pointerdown", (e) => { e.preventDefault(); pad[k] = true; }); ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, () => { pad[k] = false; })); });
     if (!webglOK()) { built = false; const e = $("av-err"); e.hidden = false; e.innerHTML = "<b>3D graphics (WebGL) isn’t available in this browser.</b><br>Turn on hardware acceleration in your browser settings (Edge/Chrome → Settings → System), then reload the page."; return; }
-    const s = document.createElement("script"); s.src = window.THREE ? "data:text/javascript,void 0" : "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+    const s = document.createElement("script"); s.src = window.THREE ? "data:text/javascript,void 0" : location.protocol === "file:" ? "vendor/three.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
     s.onload = () => { try { init3d(); cb(); loadPost(); } catch (e) { built = false; showErr(e); } };
     s.onerror = () => { built = false; const e = $("av-err"); e.hidden = false; e.textContent = "Couldn’t load the 3D engine — check your connection and try again."; };
     document.head.appendChild(s);
@@ -1956,10 +1997,11 @@
   function onBack() { if (BT || DL) return; if (mode) { menu(); return; } close(); }
   function open() {
     loadDB(); muInit(); $("home-page").classList.add("hidden"); $("adventure-page").classList.remove("hidden");
+    cloudPulled = false; cloudPull().then((ch) => { if (ch && !G && !BT) try { menu(); } catch (e) {} });
     setup(() => { resize(); updSoundBtn(); menu(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
   }
   function close() {
-    try { if (G) saveStory(); } catch (e) {} running = false; runId++; abortBattle(); muStop(); $("adventure-page").classList.add("hidden");
+    try { if (G) saveStory(); } catch (e) {} cloudFlush(); running = false; runId++; abortBattle(); muStop(); $("adventure-page").classList.add("hidden");
     if (typeof showHomeScreen === "function") showHomeScreen(); else $("home-page").classList.remove("hidden");
   }
   /* ---------- keyboard control for every menu, shop, PC, battle command and prompt ---------- */
