@@ -358,13 +358,17 @@ button {
   display: none;
 }
 
-/* Never show the install button on touch/small-screen layouts —
-   this is a laptop/desktop-only convenience button. Mobile users
+/* On touch/small-screen layouts the button stays hidden except on
+   Android, where it offers the .apk package. Other mobile users can
    install via their browser's own "Add to Home Screen" flow. */
 
 @media (max-width: 900px), (pointer: coarse) {
   .install-btn {
     display: none !important;
+  }
+
+  body.is-android:not(.in-app) .install-btn {
+    display: flex !important;
   }
 }
 
@@ -5226,7 +5230,7 @@ html.pf-authed #auth-gate {
 
 
 /* ============================================================
-   DOWNLOAD APP MODAL (Windows / Linux chooser)
+   DOWNLOAD APP MODAL (Windows / Linux / Android chooser)
 ============================================================ */
 
 .download-card {

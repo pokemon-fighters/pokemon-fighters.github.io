@@ -599,7 +599,7 @@
         </div>
       </div>
 
-      <!-- DOWNLOAD APP MODAL — pick Windows or Linux -->
+      <!-- DOWNLOAD APP MODAL — pick Windows, Linux or Android -->
 
       <div id="download-modal" class="pokedex-modal hidden">
         <div class="pokedex-card download-card">
@@ -609,7 +609,7 @@
             <strong>DOWNLOAD THE APP</strong>
           </div>
 
-          <p class="download-sub">Choose your computer's system:</p>
+          <p class="download-sub">Choose your device's system:</p>
 
           <div class="download-options">
             <button type="button" class="download-option" id="download-windows" data-os="windows">
@@ -626,6 +626,15 @@
               <span class="download-os-text">
                 <b>Linux</b>
                 <small>.deb package · Ubuntu, Debian, Mint (64-bit)</small>
+              </span>
+              <span class="download-badge hidden">Recommended</span>
+            </button>
+
+            <button type="button" class="download-option" id="download-android" data-os="android">
+              <span class="download-os-icon" aria-hidden="true">🤖</span>
+              <span class="download-os-text">
+                <b>Android</b>
+                <small>.apk app · Android phones and tablets</small>
               </span>
               <span class="download-badge hidden">Recommended</span>
             </button>

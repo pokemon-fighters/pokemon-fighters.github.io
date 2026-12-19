@@ -801,7 +801,7 @@ function wireHoldButton(id, key, code) {
 }
 
 /* DOWNLOAD BUTTON — opens a small chooser so the visitor can pick the
-   real desktop app for Windows (.exe installer) or Linux (.deb).
+   real app for Windows (.exe installer), Linux (.deb) or Android (.apk).
    Deliberately does NOT use `beforeinstallprompt` / the browser's own
    "install as web app" prompt — that installs a stripped-down browser
    window, not the actual Pokémon Fighter app, which is not what this
@@ -810,16 +810,18 @@ function wireHoldButton(id, key, code) {
    Each installer is attached to its OWN GitHub Release, and these links
    point at that exact release tag (not "latest", which would only ever
    resolve to whichever release is newest):
-     - Windows: release tag  desktop-v2.0.0   -> Pokemon-Fighter-Setup.exe
-     - Linux:   release tag  linux-v-1.0.0    -> Pokemon-Fighter.deb
+     - Windows: release tag  desktop-v2.1.0   -> Pokemon-Fighter-Setup.exe
+     - Linux:   release tag  linux-v-1.1.0    -> Pokemon-Fighter.deb
+     - Android: release tag  android-v1.0.0   -> Pokemon-Fighter.apk
    When you publish a new version, change the tag below to the new
    release's tag (the file names inside the release must stay the same). */
 
 const RELEASES_URL =
   "https://github.com/pokemon-fighters/pokemon-fighters.github.io/releases/download/";
 
-const WINDOWS_RELEASE_TAG = "desktop-v2.0.0";
-const LINUX_RELEASE_TAG = "linux-v-1.0.0";
+const WINDOWS_RELEASE_TAG = "desktop-v2.1.0";
+const LINUX_RELEASE_TAG = "linux-v-1.1.0";
+const ANDROID_RELEASE_TAG = "android-v1.0.0";
 
 const DOWNLOADS = {
   windows: {
@@ -838,15 +840,23 @@ const DOWNLOADS = {
     help:
       "Linux: double-click the .deb to install it, or run  sudo apt install ./Pokemon-Fighter.deb  in a terminal. If the game won't start, launch it with  pokemon-fighter --no-sandbox.",
   },
+  android: {
+    url: RELEASES_URL + ANDROID_RELEASE_TAG + "/Pokemon-Fighter.apk",
+    filename: "Pokemon-Fighter.apk",
+    toastMessage:
+      "Once it finishes, open the .apk to install Pokémon Fighter and allow installs from your browser if asked.",
+    help:
+      "Android: tap the downloaded .apk, allow installs from your browser if asked, then open Pokemon Fighter from your apps.",
+  },
 };
 
-function detectDesktopOS() {
+function detectPlatform() {
   const uaPlatform =
     navigator.userAgentData?.platform || navigator.platform || "";
   const ua = navigator.userAgent || "";
 
-  // Android reports "Linux" too, but there is no Android build.
-  if (/Android/i.test(ua)) return null;
+  // Android reports "Linux" too, so check it before Linux/Windows.
+  if (/Android/i.test(ua)) return "android";
   if (/Win/i.test(uaPlatform) || /Windows/i.test(ua)) return "windows";
   if (/Linux|X11/i.test(uaPlatform) || /Linux|X11/i.test(ua)) return "linux";
 
@@ -869,7 +879,7 @@ function startDownload(os) {
 
   showToast({
     icon: "⬇",
-    title: "Downloading installer",
+    title: "Downloading app",
     message: d.toastMessage,
     duration: 8000,
   });
@@ -880,12 +890,12 @@ function openDownloadModal() {
 
   if (!modal) return;
 
-  const detected = detectDesktopOS();
+  const detected = detectPlatform();
 
   // Mark the visitor's own system as recommended and list it first.
   const options = document.querySelector(".download-options");
 
-  ["windows", "linux"].forEach((os) => {
+  ["windows", "linux", "android"].forEach((os) => {
     const btn = document.getElementById("download-" + os);
     const badge = btn.querySelector(".download-badge");
     const isMine = os === detected;
@@ -899,7 +909,7 @@ function openDownloadModal() {
   const help = document.getElementById("download-help");
   help.textContent = detected
     ? DOWNLOADS[detected].help
-    : "Pick the system your computer runs. Mac isn't supported yet.";
+    : "Pick the system your device runs. Mac, iPhone and iPad aren't supported yet.";
 
   modal.classList.remove("hidden");
 }
@@ -915,6 +925,13 @@ function initInstallPrompt() {
 
   if (!installBtn) return;
 
+  document.body.classList.toggle("is-android", detectPlatform() === "android");
+
+  // The Android package already IS the app — don't offer to download itself.
+  if (new URLSearchParams(location.search).get("app") === "android") {
+    document.body.classList.add("in-app");
+  }
+
   installBtn.onclick = openDownloadModal;
 
   document.getElementById("download-windows").onclick = () =>
@@ -922,6 +939,9 @@ function initInstallPrompt() {
 
   document.getElementById("download-linux").onclick = () =>
     startDownload("linux");
+
+  document.getElementById("download-android").onclick = () =>
+    startDownload("android");
 
   document.getElementById("download-close").onclick = closeDownloadModal;
 
