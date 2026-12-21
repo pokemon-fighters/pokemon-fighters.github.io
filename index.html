@@ -82,7 +82,7 @@
         <div class="profile">
           <div class="avatar" id="topbar-avatar">⚡</div>
 
-          <div>
+          <div class="profile-copy">
             <span class="eyebrow">TRAINER</span>
             <strong id="trainer-name-label">Player One</strong>
           </div>
@@ -90,12 +90,12 @@
 
         <div class="resources">
           <div class="resource">
-            <span>🥮</span>
+            <span aria-hidden="true">🥮</span>
             <b id="coins">2,450</b>
           </div>
 
           <div class="resource">
-            <span>💎</span>
+            <span aria-hidden="true">💎</span>
             <b id="gems">180</b>
           </div>
 
@@ -104,8 +104,9 @@
             id="btn-friends"
             type="button"
             title="Friends"
+            aria-label="Friends"
           >
-            <span>👥</span>
+            <span aria-hidden="true">👥</span>
             <b id="friends-online-count">0</b>
             <i id="friends-badge" class="friends-badge hidden">0</i>
           </button>
@@ -115,22 +116,27 @@
             id="btn-captured-topbar"
             type="button"
             title="Open your captured Pokémon"
+            aria-label="Open your captured Pokémon"
           >
             <span
               ><img
                 id="pokeball-image"
                 src="pokeball.png"
+                alt=""
             /></span>
             <b id="captured-count">1</b>
           </button>
+        </div>
 
+        <div class="topbar-actions">
           <button
             class="resource mode-toggle"
             id="toggle-2p"
             type="button"
             title="1-player mode — the opponent is AI-controlled"
+            aria-label="Toggle 1-player / 2-player mode"
           >
-            <span>🎮</span>
+            <span aria-hidden="true">🎮</span>
             <b id="mode-toggle-label">1P</b>
           </button>
 
@@ -139,12 +145,21 @@
             id="install-app-btn"
             type="button"
             title="Download Pokémon Fighter as an app"
+            aria-label="Download Pokémon Fighter as an app"
           >
             <span aria-hidden="true">⬇</span>
             <span class="install-btn-label">Download</span>
           </button>
 
-          <button class="icon-btn" id="settings">⚙</button>
+          <button
+            class="icon-btn"
+            id="settings"
+            type="button"
+            title="Settings"
+            aria-label="Settings"
+          >
+            ⚙
+          </button>
         </div>
       </header>
 
@@ -244,46 +259,44 @@
 
       <nav class="bottom-nav">
         <button class="nav-item active" id="btn-home">
-          <span>⌂</span>
-          HOME
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span class="nav-label">HOME</span>
         </button>
 
         <button class="nav-item" id="btn-shop">
-          <span>🛍️</span>
-          SHOP
+          <span class="nav-icon" aria-hidden="true">🛍️</span>
+          <span class="nav-label">SHOP</span>
         </button>
 
         <button class="nav-item" id="btn-adventure">
-          <span>🗺️</span>
-          ADVENTURE
+          <span class="nav-icon" aria-hidden="true">🗺️</span>
+          <span class="nav-label">ADVENTURE</span>
         </button>
 
         <button class="nav-item" id="btn-captured">
-          <span>◈</span>
-          POKÉMON
+          <span class="nav-icon" aria-hidden="true">◈</span>
+          <span class="nav-label">POKÉMON</span>
         </button>
 
         <button class="battle-btn" id="btn-normal-battle">
-          <span>⚔</span>
-
-          BATTLE
-
+          <span class="battle-icon" aria-hidden="true">⚔</span>
+          <span class="battle-label">BATTLE</span>
           <small> NORMAL MATCH </small>
         </button>
 
         <button class="nav-item" id="btn-ranked-battle">
-          <span>♛</span>
-          LEAGUE
+          <span class="nav-icon" aria-hidden="true">♛</span>
+          <span class="nav-label">LEAGUE</span>
         </button>
 
         <button class="nav-item" id="btn-online-battle">
-          <span>🌐</span>
-          ONLINE
+          <span class="nav-icon" aria-hidden="true">🌐</span>
+          <span class="nav-label">ONLINE</span>
         </button>
 
         <button class="nav-item" id="btn-info">
-          <span>?</span>
-          HOW TO PLAY
+          <span class="nav-icon" aria-hidden="true">?</span>
+          <span class="nav-label">HOW TO PLAY</span>
         </button>
       </nav>
 

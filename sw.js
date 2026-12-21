@@ -13,7 +13,7 @@
 ============================================================
 */
 
-const CACHE_VERSION = "v69";
+const CACHE_VERSION = "v70";
 const SHELL_CACHE = `fighter-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `fighter-runtime-${CACHE_VERSION}`;
 

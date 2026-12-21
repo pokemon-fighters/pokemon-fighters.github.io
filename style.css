@@ -189,6 +189,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 
   position: relative;
   z-index: 5;
@@ -196,7 +197,8 @@ button {
 
 .profile,
 .resources,
-.resource {
+.resource,
+.topbar-actions {
   display: flex;
   align-items: center;
 }
@@ -251,6 +253,12 @@ button {
 
 .resources {
   gap: 9px;
+  margin-left: auto;
+}
+
+.topbar-actions {
+  gap: 9px;
+  flex: none;
 }
 
 .resource {
@@ -732,6 +740,13 @@ button {
   background: #34506a;
 }
 
+/* Adventure's injected trainer card sits directly above the home
+   stats row; give the row real separation from the name plate
+   instead of the old negative pull-up margin. */
+#home-page .match-info {
+  margin-top: 12px;
+}
+
 /* BOTTOM NAV */
 
 .bottom-nav {
@@ -756,7 +771,7 @@ button {
 
   justify-content: center;
 
-  gap: clamp(8px, 3vw, 42px);
+  gap: clamp(8px, 2.4vw, 42px);
 
   backdrop-filter: blur(14px);
 }
@@ -775,12 +790,16 @@ button {
   min-width: 75px;
 }
 
-.nav-item span {
+.nav-item .nav-icon {
   display: block;
 
   font-size: 22px;
 
   margin-bottom: 3px;
+}
+
+.nav-item .nav-label {
+  display: block;
 }
 
 .nav-item.active {
@@ -812,7 +831,7 @@ button {
   font-style: italic;
 }
 
-.battle-btn span {
+.battle-btn .battle-icon {
   font-size: 19px;
 }
 
@@ -2863,7 +2882,7 @@ button {
     height: 54px;
   }
 
-  .nav-item span {
+  .nav-item .nav-icon {
     font-size: 16px;
 
     margin-bottom: 0;
@@ -5362,4 +5381,824 @@ html.pf-authed #auth-gate {
   line-height: 1.55;
 
   color: #8fa7bf;
+}
+
+/* ============================================================
+   MOBILE HUD, HOME HERO & BOTTOM NAV REFINEMENTS
+
+   Phone-width layout gets:
+   • a two-row HUD (identity + actions, then resource chips) so
+     nothing clips past the right edge;
+   • a flowing home hero whose trainer card, name plate and stats
+     row never collide;
+   • a seven-slot bottom navigation with the Battle button in its
+     own slightly wider column, clear labels, and safe-area padding.
+============================================================ */
+
+@media (max-width: 700px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+
+    padding:
+      calc(10px + env(safe-area-inset-top))
+      calc(12px + env(safe-area-inset-right)) 0
+      calc(12px + env(safe-area-inset-left));
+  }
+
+  .topbar {
+    flex: none;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "profile actions"
+      "resources resources";
+
+    align-items: center;
+    gap: 8px;
+
+    width: 100%;
+    height: auto;
+  }
+
+  .profile {
+    grid-area: profile;
+
+    min-width: 0;
+
+    gap: 8px;
+  }
+
+  .profile-copy {
+    min-width: 0;
+  }
+
+  .profile .eyebrow {
+    font-size: 8px;
+
+    line-height: 1.1;
+    letter-spacing: 1.2px;
+  }
+
+  .profile strong {
+    display: block;
+
+    overflow: hidden;
+    max-width: 100%;
+
+    font-size: 13px;
+
+    line-height: 1.15;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .avatar {
+    flex: none;
+
+    width: 36px;
+    height: 36px;
+
+    border-radius: 12px;
+
+    font-size: 18px;
+  }
+
+  .resources {
+    grid-area: resources;
+
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    gap: 6px;
+
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .resources .resource {
+    justify-content: center;
+
+    min-width: 0;
+
+    padding: 6px;
+
+    gap: 4px;
+
+    border-radius: 10px;
+
+    font-size: 11px;
+
+    line-height: 1;
+  }
+
+  .resources .resource span {
+    flex: none;
+
+    font-size: 11px;
+  }
+
+  .resources .resource b {
+    overflow: hidden;
+    min-width: 0;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    grid-area: actions;
+    justify-self: end;
+
+    gap: 6px;
+  }
+
+  .topbar-actions .icon-btn,
+  .topbar-actions .mode-toggle {
+    height: 36px;
+
+    border-radius: 11px;
+  }
+
+  .topbar-actions .icon-btn {
+    flex: none;
+
+    width: 36px;
+  }
+
+  .topbar-actions .mode-toggle {
+    justify-content: center;
+
+    width: 36px;
+    padding: 0;
+  }
+
+  .topbar-actions .install-btn {
+    width: auto;
+
+    padding: 0 9px;
+
+    gap: 4px;
+
+    font-size: 11px;
+  }
+
+  /* HOME HERO — flow from top to bottom instead of the old fixed
+     calc(100vh - 155px) height and negative-matchup margins. */
+  .hero {
+    flex: 1 1 auto;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: auto;
+    min-height: 0;
+
+    margin: 0 auto;
+    padding: 8px 0 calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .season-pill {
+    flex: none;
+
+    max-width: 100%;
+
+    padding: 6px 11px;
+
+    font-size: 9px;
+
+    white-space: nowrap;
+  }
+
+  .hero-title {
+    flex: none;
+
+    margin-top: 8px;
+  }
+
+  .hero-title span {
+    font-size: clamp(19px, 5.6vw, 23px);
+
+    letter-spacing: 4px;
+  }
+
+  .hero-title b {
+    font-size: clamp(38px, 11.5vw, 48px);
+  }
+
+  .fighters,
+  #home-page .hero .fighters {
+    flex: none;
+
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+
+    margin: 4px auto 0 !important;
+  }
+
+  /* adventure.js injects the trainer canvas into .fighters */
+  #home-page #home-avatar {
+    width: min(360px, 86%);
+
+    margin: 0 auto;
+  }
+
+  #home-page #home-avatar canvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(36vh, 350px);
+
+    margin: 0 auto;
+
+    aspect-ratio: 560 / 520;
+  }
+
+  #home-page #home-avatar .ha-plate {
+    position: relative !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+
+    display: block;
+
+    width: max-content;
+    max-width: 92%;
+
+    margin: -12px auto 0 !important;
+    padding: 7px 18px;
+
+    border-radius: 12px;
+  }
+
+  #home-page .ha-plate b {
+    font-size: 17px;
+
+    line-height: 1.1;
+    letter-spacing: 1.5px;
+    overflow-wrap: anywhere;
+  }
+
+  #home-page .ha-plate span {
+    display: block;
+
+    margin-top: 2px;
+
+    font-size: 9px;
+
+    line-height: 1.2;
+    letter-spacing: 1.1px;
+  }
+
+  #home-page .ha-mon {
+    right: 2%;
+    bottom: 64px;
+
+    width: 32%;
+    max-width: 150px;
+  }
+
+  #home-page .match-info {
+    flex: none;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    max-width: min(100%, 340px);
+
+    margin: 14px auto 0;
+    padding: 8px 14px;
+
+    border: 1px solid rgba(54, 80, 107, 0.7);
+    border-radius: 14px;
+
+    background: rgba(9, 19, 33, 0.55);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+
+    backdrop-filter: blur(8px);
+  }
+
+  #home-page .match-info div:not(.divider) {
+    min-width: 66px;
+  }
+
+  #home-page .match-info small {
+    margin-bottom: 2px;
+
+    font-size: 8px;
+
+    letter-spacing: 1.1px;
+    white-space: nowrap;
+  }
+
+  #home-page .match-info b {
+    margin-top: 0;
+
+    font-size: 12px;
+
+    white-space: nowrap;
+  }
+
+  #home-page .match-info .divider {
+    flex: none;
+
+    height: 22px;
+  }
+
+  /* BOTTOM NAV — seven slots; Battle keeps a slightly wider middle
+     column so it never crowds its neighbours. */
+  .bottom-nav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    display: grid;
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr))
+      minmax(58px, 1.4fr)
+      repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+
+    gap: 0;
+
+    width: 100%;
+    height: calc(64px + env(safe-area-inset-bottom));
+
+    padding:
+      0 calc(6px + env(safe-area-inset-right))
+      env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left));
+
+    overflow: visible;
+  }
+
+  .bottom-nav .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+    height: 100%;
+
+    padding: 5px 1px 7px;
+
+    gap: 2px;
+
+    border-radius: 10px;
+
+    font-size: clamp(6.5px, 1.95vw, 7.5px);
+
+    line-height: 1.05;
+    letter-spacing: 0.4px;
+    text-align: center;
+  }
+
+  .bottom-nav .nav-item .nav-icon {
+    display: block;
+
+    margin: 0;
+
+    font-size: 18px;
+
+    line-height: 1;
+  }
+
+  .bottom-nav .nav-item .nav-label {
+    display: block;
+
+    max-width: 100%;
+
+    line-height: 1.1;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  .bottom-nav .nav-item.active {
+    color: #fff;
+  }
+
+  .bottom-nav .nav-item.active .nav-icon {
+    filter: drop-shadow(0 0 7px rgba(93, 228, 255, 0.55));
+  }
+
+  .bottom-nav .battle-btn {
+    align-self: start;
+    justify-self: center;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: calc(100% - 8px);
+    max-width: 88px;
+    min-width: 0;
+    height: 54px;
+
+    margin: -10px 0 0;
+    padding: 3px 2px 4px;
+
+    gap: 0;
+
+    border-radius: 16px;
+
+    font-size: 13px;
+
+    line-height: 1;
+
+    box-shadow:
+      0 8px 22px rgba(255, 129, 46, 0.35),
+      0 0 0 3px #07111f;
+  }
+
+  .bottom-nav .battle-btn .battle-icon {
+    display: block;
+
+    font-size: 14px;
+
+    line-height: 1;
+  }
+
+  .bottom-nav .battle-btn .battle-label {
+    display: block;
+
+    margin-top: 1px;
+
+    font-size: 12px;
+
+    line-height: 1.05;
+    letter-spacing: 0.4px;
+  }
+
+  .bottom-nav .battle-btn small {
+    display: block;
+
+    margin-top: 1px;
+
+    font-size: 6px;
+
+    line-height: 1.1;
+    letter-spacing: 0.35px;
+    white-space: nowrap;
+  }
+
+  #api-status {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(80px + env(safe-area-inset-bottom));
+
+    overflow: hidden;
+
+    max-width: calc(100vw - 24px);
+
+    font-size: 8px;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* SHORTER PORTRAIT PHONES — shrink the trainer art slightly so the
+   API status line still has clear sky between the stats card and
+   the bottom navigation. */
+@media (max-width: 700px) and (min-height: 481px) and (max-height: 620px) {
+  #home-page #home-avatar canvas {
+    max-height: min(29vh, 280px);
+  }
+}
+
+/* LANDSCAPE / SHORT PHONE VIEWPORTS — compact single-row HUD and
+   shorter nav so the hero still fits above the fold. */
+@media (max-width: 700px) and (max-height: 480px) {
+  .home {
+    padding:
+      calc(4px + env(safe-area-inset-top))
+      calc(10px + env(safe-area-inset-right)) 0
+      calc(10px + env(safe-area-inset-left));
+  }
+
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "profile resources actions";
+
+    gap: 6px;
+  }
+
+  .resources {
+    display: flex;
+    justify-content: flex-end;
+
+    width: auto;
+
+    gap: 4px;
+  }
+
+  .resources .resource {
+    padding: 4px 6px;
+
+    font-size: 10px;
+  }
+
+  .hero {
+    justify-content: flex-start;
+
+    padding: 2px 0 calc(58px + env(safe-area-inset-bottom));
+  }
+
+  .hero-title {
+    margin-top: 2px;
+  }
+
+  .hero-title span {
+    font-size: 16px;
+
+    letter-spacing: 3px;
+  }
+
+  .hero-title b {
+    font-size: 30px;
+  }
+
+  .season-pill {
+    display: none;
+  }
+
+  #home-page #home-avatar {
+    width: min(200px, 60%);
+  }
+
+  #home-page #home-avatar canvas {
+    max-height: 30vh;
+  }
+
+  #home-page .ha-plate {
+    margin-top: -8px !important;
+    padding: 4px 12px;
+  }
+
+  #home-page .ha-plate b {
+    font-size: 13px;
+  }
+
+  #home-page .match-info {
+    margin-top: 6px;
+    padding: 4px 10px;
+  }
+
+  #home-page .match-info small {
+    margin-bottom: 0;
+
+    font-size: 7px;
+  }
+
+  .bottom-nav {
+    height: calc(54px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav .nav-item {
+    padding: 3px 1px 4px;
+
+    gap: 1px;
+
+    font-size: 6.5px;
+  }
+
+  .bottom-nav .nav-item .nav-icon {
+    font-size: 15px;
+  }
+
+  .bottom-nav .battle-btn {
+    height: 44px;
+
+    margin-top: -8px;
+
+    border-radius: 14px;
+
+    box-shadow:
+      0 6px 16px rgba(255, 129, 46, 0.35),
+      0 0 0 2px #07111f;
+  }
+
+  .bottom-nav .battle-btn .battle-icon {
+    font-size: 12px;
+  }
+
+  .bottom-nav .battle-btn .battle-label {
+    font-size: 10px;
+  }
+
+  .bottom-nav .battle-btn small {
+    font-size: 5.5px;
+  }
+
+  #api-status {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .resources .resource {
+    padding: 6px 4px;
+
+    gap: 3px;
+
+    font-size: 10.5px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .topbar-actions .install-btn {
+    padding: 0 7px;
+
+    gap: 3px;
+
+    font-size: 10px;
+  }
+}
+
+/* WIDE LANDSCAPE PHONES — keep the desktop single-row HUD/nav, but
+   let the trainer hero flow and scale down so it doesn't drop
+   below the bottom navigation on short viewports. */
+@media (min-width: 701px) and (max-height: 640px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    flex: none;
+  }
+
+  .hero {
+    flex: 1 1 auto;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: auto;
+    min-height: 0;
+
+    padding: 4px 0 calc(58px + env(safe-area-inset-bottom));
+  }
+
+  .season-pill {
+    display: none;
+  }
+
+  .hero-title {
+    margin-top: 0;
+  }
+
+  .hero-title span {
+    font-size: 16px;
+
+    letter-spacing: 4px;
+  }
+
+  .hero-title b {
+    font-size: 32px;
+  }
+
+  .fighters,
+  #home-page .hero .fighters {
+    flex: none;
+
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+
+    margin: 2px auto 0 !important;
+  }
+
+  #home-page #home-avatar {
+    width: min(300px, 46vw);
+
+    margin: 0 auto;
+  }
+
+  #home-page #home-avatar canvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 34vh;
+
+    margin: 0 auto;
+
+    aspect-ratio: 560 / 520;
+  }
+
+  #home-page #home-avatar .ha-plate {
+    position: relative !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+
+    display: block;
+
+    width: max-content;
+    max-width: 92%;
+
+    margin: -8px auto 0 !important;
+    padding: 4px 14px;
+
+    border-radius: 11px;
+  }
+
+  #home-page .ha-plate b {
+    font-size: 14px;
+
+    line-height: 1.1;
+    letter-spacing: 1.2px;
+  }
+
+  #home-page .ha-plate span {
+    display: block;
+
+    margin-top: 1px;
+
+    font-size: 8px;
+
+    line-height: 1.1;
+    letter-spacing: 1px;
+  }
+
+  #home-page .ha-mon {
+    right: 2%;
+    bottom: 56px;
+
+    width: 30%;
+    max-width: 140px;
+  }
+
+  #home-page .match-info {
+    flex: none;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    margin: 6px auto 0;
+    padding: 4px 12px;
+
+    border: 1px solid rgba(54, 80, 107, 0.7);
+    border-radius: 12px;
+
+    background: rgba(9, 19, 33, 0.55);
+
+    backdrop-filter: blur(8px);
+  }
+
+  #home-page .match-info div:not(.divider) {
+    min-width: 58px;
+  }
+
+  #home-page .match-info small {
+    margin-bottom: 1px;
+
+    font-size: 7px;
+
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  #home-page .match-info b {
+    margin-top: 0;
+
+    font-size: 10px;
+
+    white-space: nowrap;
+  }
+
+  #home-page .match-info .divider {
+    flex: none;
+
+    height: 17px;
+  }
+
+  #api-status {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
 }
